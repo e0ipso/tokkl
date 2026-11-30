@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { countdown, createDiscardNotices, sessionTitle } from './pomodoroSessionPresentation.ts';
+import { countdown, createDiscardNotices, phaseProgress, sessionTitle } from './pomodoroSessionPresentation.ts';
 import { POMODORO, timerState } from '../testFixtures.ts';
 
 const pomodoro = POMODORO;
@@ -20,6 +20,16 @@ test('the countdown rounds remaining time up and overtime down, to whole seconds
   assert.deepEqual(countdown(end, new Date('2026-10-27T10:25:00.000Z')), { overtime: false, seconds: 0 });
   assert.deepEqual(countdown(end, new Date('2026-10-27T10:25:00.999Z')), { overtime: true, seconds: 0 });
   assert.deepEqual(countdown(end, new Date('2026-10-27T10:26:05.500Z')), { overtime: true, seconds: 65 });
+});
+
+test('phaseProgress drains from 1 to 0 across the phase and holds 1 in overtime', () => {
+  const { start, planned_end: end } = pomodoro.phase;
+  assert.equal(phaseProgress(start, end, new Date('2026-10-27T09:59:00.000Z')), 1);
+  assert.equal(phaseProgress(start, end, new Date('2026-10-27T10:00:00.000Z')), 1);
+  assert.equal(phaseProgress(start, end, new Date('2026-10-27T10:12:30.000Z')), 0.5);
+  assert.equal(phaseProgress(start, end, new Date('2026-10-27T10:25:00.000Z')), 0);
+  assert.equal(phaseProgress(start, end, new Date('2026-10-27T10:25:01.000Z')), 1);
+  assert.equal(phaseProgress(end, end, new Date(end)), 0);
 });
 
 test('the title shows the phase and its countdown from the server planned end', () => {
