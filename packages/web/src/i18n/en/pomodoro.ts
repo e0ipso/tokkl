@@ -31,6 +31,8 @@ export const pomodoro = {
 
   startLabel: 'Start a Pomodoro session',
   startHeading: 'Start a session',
+  sessionLengths: 'Session lengths',
+  rhythmSummary: '{work} / {shortRest} / {longRest} {unit}',
   startHint: 'These lengths apply to this session. Your saved preferences stay the same.',
   startPlaceholder: 'What will you work on?',
   start: 'Start',

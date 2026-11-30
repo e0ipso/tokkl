@@ -18,6 +18,16 @@ export function countdown(plannedEnd: string, now: Date): { overtime: boolean; s
   return { overtime, seconds: overtime ? Math.floor(-remaining / 1000) : Math.ceil(remaining / 1000) };
 }
 
+/** Remaining fraction of the phase in [0, 1]; holds 1 in overtime so the dial stays full. */
+export function phaseProgress(start: string, plannedEnd: string, now: Date): number {
+  const endMs = Date.parse(plannedEnd);
+  const remaining = endMs - now.getTime();
+  if (remaining < 0) return 1;
+  const total = endMs - Date.parse(start);
+  if (total <= 0) return 0;
+  return Math.max(0, Math.min(1, remaining / total));
+}
+
 export function clock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
