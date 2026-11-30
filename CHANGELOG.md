@@ -1,3 +1,9 @@
+## [2.9.0](https://github.com/e0ipso/tokkl/compare/v2.8.1...v2.9.0) (2026-11-30)
+
+### Features
+
+* **web:** redesign Pomodoro screen around a hero timer dial ([#105](https://github.com/e0ipso/tokkl/issues/105)) ([e16de67](https://github.com/e0ipso/tokkl/commit/e16de67fbd0fd90f24884bbc009415729569fd68)), closes [#104](https://github.com/e0ipso/tokkl/issues/104)
+
 ## [2.8.1](https://github.com/e0ipso/tokkl/compare/v2.8.0...v2.8.1) (2026-11-24)
 
 ### Bug Fixes
