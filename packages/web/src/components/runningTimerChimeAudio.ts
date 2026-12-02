@@ -1,18 +1,28 @@
 /** One-shot and same-origin, because the CSP is `default-src 'self'`. */
 const CHIME = '/sounds/running-timer-chime.wav';
+/** The shortest chime interval. An older played record is ignored: a browser closed while a timer ran leaves one. */
+const RECORD_MS = 5 * 60_000;
 
-/** Keys are `<identity>#<index>`. A chain identity can contain `#`, so the index follows the last one. */
+/** Keys are `<identity>#<minutes>#<index>`. A chain identity can contain `#`, so the index follows the last one. */
 function parseKey(key: string) {
   const at = key.lastIndexOf('#');
   return { identity: key.slice(0, at), index: Number(key.slice(at + 1)) };
 }
 
-/** False when `lastHeard` names this chime or a later chime of the same timer. */
+/** False when `lastHeard` names this chime or a later chime of the same timer and interval. */
 export function isNewChime(lastHeard: string | null, key: string): boolean {
   if (lastHeard === null) return true;
   const heard = parseKey(lastHeard);
   const next = parseKey(key);
   return heard.identity !== next.identity || next.index > heard.index;
+}
+
+/** The key with its timer hashed (FNV-1a), because storage outlives logout and a chain names its description. */
+function hashedKey(key: string): string {
+  const { identity, index } = parseKey(key);
+  let hash = 0x811c9dc5;
+  for (let at = 0; at < identity.length; at++) hash = Math.imul(hash ^ identity.charCodeAt(at), 0x01000193);
+  return `${(hash >>> 0).toString(36)}#${index}`;
 }
 
 interface Hold {
@@ -26,6 +36,7 @@ interface Hold {
  */
 export function createRunningTimerChimeAudio(accountId: number, options: { onError: (blocked: boolean) => void }) {
   const name = `tokkl.timerChime.${accountId}`;
+  const recordName = `${name}.played`;
   let audio: HTMLAudioElement | null = null;
   let priming: Promise<void> = Promise.resolve();
   let channel: BroadcastChannel | null = null;
@@ -50,6 +61,29 @@ export function createRunningTimerChimeAudio(accountId: number, options: { onErr
     if (pending !== null && !isNewChime(lastHeard, pending)) pending = null;
   };
 
+  /**
+   * The holder writes each chime it played before it can release the lock, so the next holder knows it even
+   * when the channel message has not arrived yet. Without storage only the message guards a handover.
+   */
+  const record = (key: string | null) => {
+    try {
+      if (key === null) window.localStorage.removeItem(recordName);
+      else window.localStorage.setItem(recordName, `${Date.now()} ${hashedKey(key)}`);
+    } catch {
+      /* The channel message still reaches the other tabs. */
+    }
+  };
+
+  const recorded = (): string | null => {
+    try {
+      const text = window.localStorage.getItem(recordName) ?? '';
+      const at = text.indexOf(' ');
+      return at > 0 && Math.abs(Date.now() - Number(text.slice(0, at))) < RECORD_MS ? text.slice(at + 1) : null;
+    } catch {
+      return null;
+    }
+  };
+
   const releaseLock = () => {
     const current = hold;
     hold = null;
@@ -63,6 +97,8 @@ export function createRunningTimerChimeAudio(accountId: number, options: { onErr
     starting = true;
     try {
       await priming;
+      // The last holder may have played it and released the lock before its message reached this tab.
+      if (!isNewChime(recorded(), hashedKey(key))) heard(key);
       if (hold === current && pending === key) {
         const sound = element();
         sound.src = CHIME;
@@ -72,7 +108,13 @@ export function createRunningTimerChimeAudio(accountId: number, options: { onErr
         // MDN: play() can reject under autoplay policy even after earlier interaction.
         // https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay
         await sound.play();
+        if (hold !== current) {
+          // The timer stopped qualifying, or the page hid, while the chime loaded.
+          sound.pause();
+          return;
+        }
         heard(key);
+        record(key);
         channel?.postMessage({ played: key });
         options.onError(false);
       }
@@ -139,8 +181,9 @@ export function createRunningTimerChimeAudio(accountId: number, options: { onErr
       acquire();
     },
     /**
-     * True queues for the lock and holds it. False releases it, drops a pending chime and forgets the last
-     * heard key: chain identities can repeat, and every chain starts paused, so a later chain chimes from 1.
+     * True queues for the lock and holds it. False releases it, stops the chime, drops a pending one and forgets
+     * the last heard key and the record: chain identities can repeat, and every chain starts paused, so a later
+     * chain chimes from 1.
      */
     setQualifying(on: boolean) {
       if (on === qualifying) return;
@@ -150,8 +193,16 @@ export function createRunningTimerChimeAudio(accountId: number, options: { onErr
         return;
       }
       releaseLock();
+      // A play() still loading then rejects, so the chime cannot start during a pause.
+      audio?.pause();
       pending = null;
       lastHeard = null;
+      record(null);
+      options.onError(false);
+    },
+    /** For a new timer or interval: drops a chime still waiting to play, and its blocked report. */
+    drop() {
+      pending = null;
       options.onError(false);
     },
     /** Plays chime `key` in the lock holder, unless any tab already played it or a later one. */

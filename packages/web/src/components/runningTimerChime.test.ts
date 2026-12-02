@@ -66,7 +66,7 @@ test('a running entry qualifies with its own time and an id:start identity', () 
   assert.equal(timer.identity, `7:${running.start}`);
   assert.equal(timer.qualifies, true);
   assert.equal(chimeIndex(timer.barSeconds(T0 + minutes(31)), 15, timer.qualifies), 2);
-  assert.equal(chimeKey(timer.identity, 2), `7:${running.start}#2`);
+  assert.equal(chimeKey(timer.identity, 2, 15), `7:${running.start}#15#2`);
 });
 
 test('a Pomodoro session never qualifies', () => {

@@ -59,12 +59,15 @@ function AccountChime({ accountId }: { accountId: number }) {
   );
   const heard = useRef<ChimeReading | null>(null);
 
+  // A new timer or interval is a new baseline, so a blocked chime of the old one must not play on Enable sound.
+  useEffect(() => () => audio.current?.drop(), [audio, identity, minutes]);
+
   useEffect(() => {
     const owner = audio.current;
     owner?.setQualifying(playable);
     const next = nextChime(heard.current, identity === null ? null : { identity, index, minutes }, playable);
     heard.current = next.heard;
-    if (next.play !== null && identity !== null) owner?.play(chimeKey(identity, next.play));
+    if (next.play !== null && identity !== null) owner?.play(chimeKey(identity, next.play, minutes));
   }, [audio, identity, index, minutes, playable]);
 
   if (!blocked || !playable) return null;

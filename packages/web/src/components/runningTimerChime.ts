@@ -17,8 +17,9 @@ export function chimeIndex(seconds: number, minutes: number, qualifies: boolean)
   return Math.max(0, Math.floor(seconds / (minutes * 60)));
 }
 
-export function chimeKey(identity: string, index: number): string {
-  return `${identity}#${index}`;
+/** The interval is part of the timer, so indexes played under an old interval do not hide the new ones. */
+export function chimeKey(identity: string, index: number, minutes: number): string {
+  return `${identity}#${minutes}#${index}`;
 }
 
 /**
