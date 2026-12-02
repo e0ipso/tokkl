@@ -90,7 +90,7 @@ Priority follows MoSCoW. Status is the state of this repository on 2026-10-16: *
 | T10 | Discard a running entry, with undo. | SHOULD | Done |
 | T11 | Favorites: pin up to 9 entries, start them by click or number keys `1` to `9`. | SHOULD | Done (stored in preferences) |
 | T12 | Pause and resume. Toggl has none; continue plus grouping covers it. | COULD | Done: the timer bar and the KDE, macOS and GNOME companions pause, resume and stop. Pause stops the entry and Resume starts a clone of it with the same description, project, task, tags and billable flag. The display adds up the chain until Stop, and the next start begins at 0:00. The server keeps the chain, one per user, so a pause shows on every device and survives a reload or a restart of any client. Pause, Resume and Stop while paused need a connection. Project, Billable and the other fields are read-only while paused. See `GET /api/app/timer` in section 6.2. |
-| T13 | Idle detection, long-running timer reminders and [Pomodoro sessions](#pomodoro-sessions). Idle detection and reminders need a native app or notifications permission. | COULD | Partial: Pomodoro sessions and long-running timer reminders are implemented; idle detection is planned. |
+| T13 | Idle detection, long-running timer reminders, a [running timer chime](#running-timer-chime) and [Pomodoro sessions](#pomodoro-sessions). Idle detection and reminders need a native app or notifications permission. | COULD | Partial: Pomodoro sessions, long-running timer reminders and the running timer chime are implemented; idle detection is planned. |
 | T14 | Start links (a URL that starts a specific timer, for iOS Shortcuts and bookmarks). | COULD | Planned |
 
 #### Long-running timer reminders
@@ -99,6 +99,16 @@ With `long_timer_reminder_enabled` on, a running timer past
 `long_timer_reminder_hours` shows a banner. A background tab also sends a browser
 notification if permission is granted. The user can keep the timer running or
 review it.
+
+#### Running timer chime
+
+With `running_timer_chime_enabled` on, the web app plays one short chime every
+`running_timer_chime_minutes` minutes while a timer runs. The count uses the time
+on the timer bar, which is the pause chain total, so Resume does not restart the
+cycle. Only one tab per account plays the sound. There is no chime while the
+timer is idle or paused, during a Pomodoro session or with the setting off. A
+page load or a new timer does not chime at once. If the browser blocks audio, a
+status banner shows an "Enable sound" button. The chime is web app only.
 
 #### Pomodoro sessions
 
@@ -271,7 +281,7 @@ Authentication matches Toggl: HTTP Basic with `<api_token>:api_token` or `<email
 
 | Area | Endpoints | Status |
 |---|---|---|
-| Me | `GET/PUT /me` (a session or API-token `PUT` that changes the email to a different address needs `current_password`: a missing value gets 400 `Current password is required` and is not counted, a wrong one gets 400 `Current password is not valid` and counts as a failed attempt, see 8.4; incl. `with_related_data`; the `GET` response adds Tokkl's own `role` field; the API version and capabilities are in `GET /api/app/status`, see below), `POST /me/reset_token`, `GET/POST /me/preferences[/{client}]` (preference keys with allowed values and default. `pomodoro_focus_interval_in_minutes`, integer 1 to 180, 25; `pomodoro_break_interval_in_minutes`, integer 1 to 60, 5; `pomodoro_long_break_interval_in_minutes`, integer 1 to 60, 15; `pomodoro_long_break_every`, integer 1 to 12, 4. These four are the defaults for a Pomodoro session's start form, shared by the web app and the phone. `long_timer_reminder_enabled`, boolean, `true`; `long_timer_reminder_hours`, integer 1 to 168, 8. `time_resolution_minutes`, a divisor of 60 (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60), 5: the grid to which the server snaps this user's stopped entries. It applies to entries written after the change; existing entries change only when they are next edited. A client that read this value from `GET /me` or the admin settings must read it here instead. The server answers 400 to any other value for these keys), `GET /me/workspaces`, `/me/organizations`, `/me/features`, `/me/projects`, `/me/clients`, `/me/tags`, `/me/tasks` | Done |
+| Me | `GET/PUT /me` (a session or API-token `PUT` that changes the email to a different address needs `current_password`: a missing value gets 400 `Current password is required` and is not counted, a wrong one gets 400 `Current password is not valid` and counts as a failed attempt, see 8.4; incl. `with_related_data`; the `GET` response adds Tokkl's own `role` field; the API version and capabilities are in `GET /api/app/status`, see below), `POST /me/reset_token`, `GET/POST /me/preferences[/{client}]` (preference keys with allowed values and default. `pomodoro_focus_interval_in_minutes`, integer 1 to 180, 25; `pomodoro_break_interval_in_minutes`, integer 1 to 60, 5; `pomodoro_long_break_interval_in_minutes`, integer 1 to 60, 15; `pomodoro_long_break_every`, integer 1 to 12, 4. These four are the defaults for a Pomodoro session's start form, shared by the web app and the phone. `long_timer_reminder_enabled`, boolean, `true`; `long_timer_reminder_hours`, integer 1 to 168, 8. `running_timer_chime_enabled`, boolean, `true`; `running_timer_chime_minutes`, integer 5 to 120, 15. `time_resolution_minutes`, a divisor of 60 (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60), 5: the grid to which the server snaps this user's stopped entries. It applies to entries written after the change; existing entries change only when they are next edited. A client that read this value from `GET /me` or the admin settings must read it here instead. The server answers 400 to any other value for these keys), `GET /me/workspaces`, `/me/organizations`, `/me/features`, `/me/projects`, `/me/clients`, `/me/tags`, `/me/tasks` | Done |
 | Time entries (read) | `GET /me/time_entries` with `since` (includes deleted entries with `server_deleted_at`), `before`, `start_date`/`end_date`, `meta`; `GET /me/time_entries/current`; `GET /me/time_entries/{id}` | Done |
 | Time entries (write) | `POST /workspaces/{wid}/time_entries`, `PUT .../{id}`, `PATCH .../{id}/stop`, `PATCH .../{ids}` (bulk JSON Patch, partial success), `DELETE .../{id}` | Done |
 | Workspace | `GET/PUT /workspaces/{wid}`, `GET /workspaces/{wid}/users` (lists the workspace's members) | Done |

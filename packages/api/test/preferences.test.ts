@@ -188,3 +188,43 @@ test('long timer reminders default to eight hours and validate saved settings', 
   assert.equal(legacy.long_timer_reminder_enabled, true);
   assert.equal(legacy.long_timer_reminder_hours, 8);
 });
+
+test('running timer chimes default to every fifteen minutes and validate saved settings', async () => {
+  const ctx = await setup();
+  const initial = (await ctx.json('GET', '/api/v9/me/preferences')).body;
+  assert.equal(initial.running_timer_chime_enabled, true);
+  assert.equal(initial.running_timer_chime_minutes, 15);
+  for (const minutes of [5, 120]) {
+    const saved = await ctx.json('POST', '/api/v9/me/preferences', {
+      running_timer_chime_minutes: minutes,
+      running_timer_chime_enabled: false,
+    });
+    assert.equal(saved.status, 200);
+    const read = (await ctx.json('GET', '/api/v9/me/preferences')).body;
+    assert.equal(read.running_timer_chime_minutes, minutes);
+    assert.equal(read.running_timer_chime_enabled, false);
+  }
+  const before = await storedPreferences(ctx);
+  for (const minutes of [4, 121, 7.5]) {
+    assert.equal(
+      (await ctx.json('POST', '/api/v9/me/preferences', { running_timer_chime_minutes: minutes })).status,
+      400,
+      String(minutes),
+    );
+  }
+  assert.equal(
+    (await ctx.json('POST', '/api/v9/me/preferences', { running_timer_chime_minutes: 121 })).body,
+    'Invalid running_timer_chime_minutes: expected an integer from 5 to 120',
+  );
+  const refused = await ctx.json('POST', '/api/v9/me/preferences', { running_timer_chime_enabled: 'yes' });
+  assert.equal(refused.status, 400);
+  assert.equal(refused.body, 'Invalid running_timer_chime_enabled: expected a boolean');
+  assert.equal(await storedPreferences(ctx), before);
+  await storageFor(ctx.db).users.setPreferences(ctx.user.id, {
+    running_timer_chime_enabled: 'yes',
+    running_timer_chime_minutes: 4,
+  });
+  const fallback = (await ctx.json('GET', '/api/v9/me/preferences')).body;
+  assert.equal(fallback.running_timer_chime_enabled, true);
+  assert.equal(fallback.running_timer_chime_minutes, 15);
+});
