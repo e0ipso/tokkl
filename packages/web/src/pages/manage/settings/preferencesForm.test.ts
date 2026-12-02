@@ -25,6 +25,8 @@ const prefs: Preferences = {
   pomodoro_long_break_every: 4,
   long_timer_reminder_enabled: true,
   long_timer_reminder_hours: 8,
+  running_timer_chime_enabled: false,
+  running_timer_chime_minutes: 30,
   time_resolution_minutes: 15,
 };
 
@@ -40,7 +42,16 @@ test('the draft shows numbers as the text in their inputs', () => {
   assert.equal(draft.pomodoro_long_break_every, '4');
   assert.equal(draft.theme, 'dark');
   assert.equal(draft.time_resolution_minutes, '15');
+  assert.equal(draft.running_timer_chime_enabled, false);
+  assert.equal(draft.running_timer_chime_minutes, '30');
   assert.equal('manualMode' in draft, false);
+});
+
+test('an account that never saved the chime gets it on, every 15 minutes', () => {
+  const { running_timer_chime_enabled: _on, running_timer_chime_minutes: _minutes, ...older } = prefs;
+  const draft = toDraft(editableOf(older as Preferences, limits));
+  assert.equal(draft.running_timer_chime_enabled, true);
+  assert.equal(draft.running_timer_chime_minutes, '15');
 });
 
 test("an account that never saved a Pomodoro length gets the server's default", () => {
@@ -59,11 +70,22 @@ test('a typed number is stored when its value matches, whatever its text', () =>
 });
 
 test('a save sends typed numbers as numbers', () => {
-  assert.deepEqual(changesFrom({ long_timer_reminder_hours: ' 12 ', time_resolution_minutes: '30', theme: 'light' }), {
-    long_timer_reminder_hours: 12,
-    time_resolution_minutes: 30,
-    theme: 'light',
-  });
+  assert.deepEqual(
+    changesFrom({
+      long_timer_reminder_hours: ' 12 ',
+      time_resolution_minutes: '30',
+      running_timer_chime_minutes: ' 45 ',
+      running_timer_chime_enabled: false,
+      theme: 'light',
+    }),
+    {
+      long_timer_reminder_hours: 12,
+      time_resolution_minutes: 30,
+      running_timer_chime_minutes: 45,
+      running_timer_chime_enabled: false,
+      theme: 'light',
+    },
+  );
 });
 
 test('number fields refuse text that is not a whole number', () => {
@@ -72,17 +94,20 @@ test('number fields refuse text that is not a whole number', () => {
     pomodoro_focus_interval_in_minutes: '2.5',
     long_timer_reminder_hours: '',
     time_resolution_minutes: 'abc',
+    running_timer_chime_minutes: '7.5',
   };
   const errors = new Map(numberErrors(draft));
   assert.equal(errors.get('pomodoro_focus_interval_in_minutes'), 'Enter a whole number of minutes');
   assert.equal(errors.get('long_timer_reminder_hours'), 'Enter a whole number of hours');
   assert.equal(errors.get('time_resolution_minutes'), 'Enter a whole number of minutes');
+  assert.equal(errors.get('running_timer_chime_minutes'), 'Enter a whole number of minutes');
   assert.equal(errors.get('pomodoro_long_break_every'), false);
 });
 
 test('a server refusal names the field it is about', () => {
   assert.equal(refusedField('Invalid pomodoro_long_break_every: expected 1 to 12'), 'pomodoro_long_break_every');
   assert.equal(refusedField('Invalid time_resolution_minutes: expected a divisor of 60'), 'time_resolution_minutes');
+  assert.equal(refusedField('Invalid running_timer_chime_minutes: expected 5 to 120'), 'running_timer_chime_minutes');
   assert.equal(refusedField('Server error'), undefined);
 });
 

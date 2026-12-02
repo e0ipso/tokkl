@@ -18,6 +18,8 @@ const preferences: Preferences = {
   pomodoro_long_break_every: 3,
   long_timer_reminder_enabled: true,
   long_timer_reminder_hours: 8,
+  running_timer_chime_enabled: true,
+  running_timer_chime_minutes: 15,
   time_resolution_minutes: 15,
 };
 

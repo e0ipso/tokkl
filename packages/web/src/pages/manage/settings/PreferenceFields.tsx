@@ -142,6 +142,29 @@ export function TimerReminderFields({ draft, set, fields }: PreferenceFieldsProp
           {fields.message('long_timer_reminder_hours')}
         </div>
         <p className="hint field-full">{t('settings.remindHint')}</p>
+        <label className="field checkbox-field field-full">
+          <input
+            type="checkbox"
+            checked={draft.running_timer_chime_enabled}
+            onChange={event => set('running_timer_chime_enabled', event.target.checked)}
+          />
+          <span>{t('settings.chimeRunning')}</span>
+        </label>
+        <div className="field">
+          <label htmlFor={fields.id('running_timer_chime_minutes')}>{t('settings.chimeEvery')}</label>
+          <input
+            {...fields.field('running_timer_chime_minutes')}
+            type="number"
+            inputMode="numeric"
+            min={5}
+            max={120}
+            step={1}
+            value={draft.running_timer_chime_minutes}
+            onChange={event => set('running_timer_chime_minutes', event.target.value)}
+          />
+          {fields.message('running_timer_chime_minutes')}
+        </div>
+        <p className="hint field-full">{t('settings.chimeHint')}</p>
       </div>
     </>
   );
