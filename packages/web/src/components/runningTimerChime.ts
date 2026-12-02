@@ -45,3 +45,30 @@ export function chimeTimer(
     barSeconds: serverNowMs => barSeconds(running, pause, serverNowMs),
   };
 }
+
+/**
+ * What the clock shows for the current timer. `index` is the bar total's index whether or not the timer
+ * qualifies (`chimeIndex(seconds, minutes, true)`), so a pause does not lower the baseline.
+ */
+export interface ChimeReading {
+  identity: string;
+  index: number;
+  minutes: number;
+}
+
+/**
+ * A new timer or interval is a baseline: it is heard and plays nothing. A higher index is heard always,
+ * and plays only when `playable`, so a chime missed while the timer could not play is never caught up.
+ */
+export function nextChime(
+  heard: ChimeReading | null,
+  reading: ChimeReading | null,
+  playable: boolean,
+): { heard: ChimeReading | null; play: number | null } {
+  if (reading === null) return { heard: null, play: null };
+  if (heard === null || heard.identity !== reading.identity || heard.minutes !== reading.minutes) {
+    return { heard: reading, play: null };
+  }
+  if (reading.index <= heard.index) return { heard, play: null };
+  return { heard: reading, play: playable ? reading.index : null };
+}

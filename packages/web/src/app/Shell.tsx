@@ -8,6 +8,7 @@ import { Brand } from '../components/Brand.tsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { LongTimerReminder } from '../components/LongTimerReminder.tsx';
+import { RunningTimerChime } from '../components/RunningTimerChime.tsx';
 import { closeModalThen } from '../components/Overlay.tsx';
 import { Loading } from '../components/PageState.tsx';
 import { PomodoroSessionBanner } from '../components/PomodoroSessionBanner.tsx';
@@ -181,6 +182,7 @@ export function Shell() {
       ) : null}
       <main className="content" data-section={sectionOf(location)}>
         <LongTimerReminder />
+        <RunningTimerChime />
         <PomodoroSessionBanner />
         <ErrorBoundary resetKey={location} onRetry={retryFailedPages}>
           <Routes />

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chimeIndex, chimeKey, chimeTimer } from './runningTimerChime.ts';
+import { chimeIndex, chimeKey, chimeTimer, nextChime, type ChimeReading } from './runningTimerChime.ts';
 import type { TimeEntry, TimerPause, TimerPomodoro } from '@tokkl/types';
 
 const T0 = Date.parse('2026-12-02T10:00:00Z');
@@ -113,4 +113,109 @@ test('a running entry that is not the chain clone keeps its own identity and tim
   });
   assert.equal(timer?.identity, `11:${other.start}`);
   assert.equal(timer?.barSeconds(T0 + minutes(1)), 60);
+});
+
+/** Feeds readings in order and returns the indexes that play. */
+function plays(readings: ReadonlyArray<{ reading: ChimeReading | null; playable: boolean }>): number[] {
+  let heard: ChimeReading | null = null;
+  const played: number[] = [];
+  for (const { reading, playable } of readings) {
+    const next = nextChime(heard, reading, playable);
+    heard = next.heard;
+    if (next.play !== null) played.push(next.play);
+  }
+  return played;
+}
+
+const at = (identity: string, index: number, minutes = 15) => ({ identity, index, minutes });
+
+test('the first reading is a baseline, even mid-cycle, and plays nothing', () => {
+  assert.deepEqual(nextChime(null, at('7:a', 3), true), { heard: at('7:a', 3), play: null });
+});
+
+test('a higher index of the same timer plays once, and the same index again does not', () => {
+  assert.deepEqual(
+    plays([
+      { reading: at('7:a', 1), playable: true },
+      { reading: at('7:a', 2), playable: true },
+    ]),
+    [2],
+  );
+  assert.deepEqual(
+    plays([
+      { reading: at('7:a', 1), playable: true },
+      { reading: at('7:a', 2), playable: true },
+      { reading: at('7:a', 2), playable: true },
+    ]),
+    [2],
+  );
+});
+
+test('a pause and a resume of the same chain play at the next multiple, not at the resume', () => {
+  // The bar shows 14 minutes when paused (a new chain identity), 14 again at resume, then 15.
+  const running = (() => {
+    const timer = chimeTimer({ running_entry: entry(7, T0), pause: null, pomodoro: null });
+    assert.ok(timer);
+    return timer;
+  })();
+  const paused = chimeTimer({ running_entry: null, pause: pause({ seconds: 840 }), pomodoro: null });
+  const clone = entry(8, T0 + minutes(30));
+  const resumed = chimeTimer({
+    running_entry: clone,
+    pause: pause({ paused: false, seconds: 840, clone_entry_id: 8 }),
+    pomodoro: null,
+  });
+  assert.ok(paused && resumed);
+  const read = (timer: typeof running, now: number) => ({
+    reading: at(timer.identity, chimeIndex(timer.barSeconds(now), 15, true)),
+    playable: timer.qualifies,
+  });
+  assert.deepEqual(
+    plays([
+      read(running, T0 + minutes(14)),
+      read(paused, T0 + minutes(20)),
+      read(resumed, T0 + minutes(30)),
+      read(resumed, T0 + minutes(30.5)),
+      read(resumed, T0 + minutes(31)),
+      read(resumed, T0 + minutes(32)),
+    ]),
+    [1],
+  );
+});
+
+test('a new timer identity is a new baseline and plays nothing', () => {
+  assert.deepEqual(
+    plays([
+      { reading: at('7:a', 1), playable: true },
+      { reading: at('8:b', 4), playable: true },
+    ]),
+    [],
+  );
+});
+
+test('a change of interval is a new baseline and plays nothing', () => {
+  assert.deepEqual(
+    plays([
+      { reading: at('7:a', 1, 15), playable: true },
+      { reading: at('7:a', 6, 5), playable: true },
+      { reading: at('7:a', 7, 5), playable: true },
+    ]),
+    [7],
+  );
+});
+
+test('an index reached while the chime cannot play is heard silently, so turning it on later does not catch up', () => {
+  assert.deepEqual(
+    plays([
+      { reading: at('7:a', 1), playable: true },
+      { reading: at('7:a', 2), playable: false },
+      { reading: at('7:a', 2), playable: true },
+      { reading: at('7:a', 3), playable: true },
+    ]),
+    [3],
+  );
+});
+
+test('an idle timer clears the baseline', () => {
+  assert.deepEqual(nextChime(at('7:a', 2), null, true), { heard: null, play: null });
 });
