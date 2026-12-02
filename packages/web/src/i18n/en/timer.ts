@@ -63,6 +63,10 @@ export const timer = {
     other: 'Your timer has been running for more than {count} hours. Open Tokkl to confirm or review it.',
   },
 
+  chimeBlockedLabel: 'Running timer chime',
+  chimeBlockedText: 'The browser blocked the running timer chime.',
+  chimeEnableSound: 'Enable sound',
+
   allowNotifications: 'Allow notifications',
   notificationsDefault:
     'Shows a notification when a phase ends while Tokkl is in a background tab, or when a long-running timer needs checking.',

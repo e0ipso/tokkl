@@ -40,6 +40,8 @@ export const DEFAULT_PREFERENCES = {
   reminder_enabled: false,
   long_timer_reminder_enabled: true,
   long_timer_reminder_hours: 8,
+  running_timer_chime_enabled: true,
+  running_timer_chime_minutes: 15,
   time_resolution_minutes: 5,
   keyboard_shortcuts_enabled: true,
   theme: 'system',
@@ -115,6 +117,8 @@ const PREFERENCE_RULES = new Map<string, PreferenceRule>(
     pomodoro_long_break_every: pomodoroRange('longRestEvery'),
     long_timer_reminder_enabled: boolean,
     long_timer_reminder_hours: integerFrom(1, 168),
+    running_timer_chime_enabled: boolean,
+    running_timer_chime_minutes: integerFrom(5, 120),
     time_resolution_minutes: timeResolution,
     favorites: {
       valid: value => Array.isArray(value) && value.length <= MAX_FAVORITES && value.every(isFavorite),

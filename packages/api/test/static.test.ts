@@ -88,6 +88,23 @@ test('the Pomodoro transition sounds are served from the app origin as WAV audio
   }
 });
 
+test('the running timer chime is served from the app origin as WAV audio', async () => {
+  const sounds = fileURLToPath(new URL('../../web/public/sounds', import.meta.url));
+  const db = await openDatabase();
+  const webRoot = makeWebRoot();
+  writeFileSync(join(webRoot, 'index.html'), '<!doctype html>');
+  cpSync(sounds, join(webRoot, 'sounds'), { recursive: true });
+  const app = testServer(
+    createApp({ storage: storageFor(db), config: { ...testConfig(db), webRoot }, setup: { code: null } }),
+  );
+
+  const file = 'running-timer-chime.wav';
+  const response = await app.request(`/sounds/${file}`);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'audio/wav');
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), readFileSync(join(sounds, file)));
+});
+
 test('the app shell follows a rebuilt index.html without a restart', async () => {
   const db = await openDatabase();
   const webRoot = makeWebRoot();

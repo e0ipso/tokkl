@@ -72,3 +72,20 @@ Each file was checked for a gap or a click at the loop point:
 - The PCM data starts straight after the 44-byte header, with no metadata chunk.
 - The first and last samples of every file are 0, and the last note fades to silence before the rest. Where the loop wraps, silence meets the start of a 5 ms attack, so there is no step in the waveform to click.
 - The only silence at the loop point is the phrase's own rest: 1.0, 1.05, 1.2 and 0.9 seconds.
+
+## Running timer chime
+
+`packages/web/public/sounds/running-timer-chime.wav` plays once, with no loop, every N minutes of a running timer outside a Pomodoro session, so the user notices a timer they forgot to pause or stop. N is the `running_timer_chime_minutes` preference (5 to 120, default 15). Two soft falling notes, E6 (1319 Hz) then B5 (988 Hz), 0.25 seconds each, then 0.3 seconds of silence so the decay ends cleanly. The whole file is 0.8 seconds.
+
+It uses the same note shape and file format as the Pomodoro sounds, at a lower level: the sine is at 0.3 and the octave at 0.09, against 0.5 and 0.15 in the alarms. Its peak is -9.7 dBFS, against -5.2 dBFS for the work to short rest alarm. It is a reminder and not an alarm, so it must not be louder than the alarms.
+
+Only the web app plays it. It is not copied to `desktop/core/sounds/`, and the desktop companions and Tokkl for Android do not play it.
+
+```sh
+ffmpeg -hide_banner -loglevel error -y -f lavfi \
+  -i "aevalsrc='st(0,mod(t,0.25));st(1,if(lt(t,0.25),1319,988));lt(t,0.5)*min(ld(0)/0.005,1)*min((0.25-ld(0))/0.02,1)*exp(-8*ld(0))*(0.3*sin(2*PI*ld(1)*ld(0))+0.09*sin(4*PI*ld(1)*ld(0)))':s=22050:d=0.8" \
+  -ac 1 -c:a pcm_s16le -map_metadata -1 -fflags +bitexact -flags:a +bitexact \
+  packages/web/public/sounds/running-timer-chime.wav
+```
+
+The committed file is 35,324 bytes with SHA-256 `1ed8eb67154f0b90d4bee3f9b405c85074ac2736914019af50c0344c79af4687`. FFmpeg 6.1.1 (Ubuntu build `6.1.1-3ubuntu5`) wrote it.

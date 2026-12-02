@@ -103,6 +103,10 @@ export interface Preferences {
   long_timer_reminder_enabled: boolean;
   /** Hours before asking whether a running timer was forgotten; integer from 1 to 168. */
   long_timer_reminder_hours: number;
+  /** Play a short chime every `running_timer_chime_minutes` of bar time while a non-Pomodoro timer runs. */
+  running_timer_chime_enabled: boolean;
+  /** Minutes between chimes; integer from 5 to 120. */
+  running_timer_chime_minutes: number;
   /** Minutes in the grid to which the server snaps this user's entries; a divisor of 60, 5 by default. */
   time_resolution_minutes: number;
   showTimeInTitle?: boolean;

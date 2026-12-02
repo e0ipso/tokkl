@@ -24,6 +24,7 @@ export const THEMES: ReadonlyArray<{ value: Preferences['theme']; label: Message
 const NUMBER_FIELDS = [
   ...POMODORO_FIELDS.map(({ preference: key, spokenUnit: unit }) => ({ key, unit })),
   { key: 'long_timer_reminder_hours', unit: 'settings.spokenHours' },
+  { key: 'running_timer_chime_minutes', unit: 'settings.spokenMinutes' },
   { key: 'time_resolution_minutes', unit: 'settings.spokenMinutes' },
 ] as const;
 export type NumberKey = (typeof NUMBER_FIELDS)[number]['key'];
@@ -37,6 +38,7 @@ export type Editable = Pick<
   | 'collapseTimeEntries'
   | 'keyboard_shortcuts_enabled'
   | 'long_timer_reminder_enabled'
+  | 'running_timer_chime_enabled'
   | NumberKey
 >;
 
@@ -49,6 +51,8 @@ export function editableOf(prefs: Preferences, limits: PomodoroLimits): Editable
     theme: prefs.theme ?? 'system',
     long_timer_reminder_enabled: prefs.long_timer_reminder_enabled ?? true,
     long_timer_reminder_hours: prefs.long_timer_reminder_hours ?? 8,
+    running_timer_chime_enabled: prefs.running_timer_chime_enabled ?? true,
+    running_timer_chime_minutes: prefs.running_timer_chime_minutes ?? 15,
     time_resolution_minutes: prefs.time_resolution_minutes,
     date_format: prefs.date_format,
     timeofday_format: prefs.timeofday_format,
@@ -67,6 +71,7 @@ export function toDraft(values: Editable): Draft {
   return {
     ...values,
     long_timer_reminder_hours: String(values.long_timer_reminder_hours),
+    running_timer_chime_minutes: String(values.running_timer_chime_minutes),
     time_resolution_minutes: String(values.time_resolution_minutes),
     pomodoro_focus_interval_in_minutes: String(values.pomodoro_focus_interval_in_minutes),
     pomodoro_break_interval_in_minutes: String(values.pomodoro_break_interval_in_minutes),

@@ -66,6 +66,10 @@ export const settings = {
   remindAfter: 'Remind me after (hours)',
   remindHint:
     'Choose 1 to 168 hours. Tokkl asks once per timer while this app is open. Confirming keeps the timer running.',
+  chimeRunning: 'Play a chime while a timer runs',
+  chimeEvery: 'Chime every (minutes)',
+  chimeHint:
+    'Choose 5 to 120 minutes. Tokkl plays the chime while this app is open. It does not play during Pomodoro sessions or while a timer is paused.',
   timeEntries: 'Time entries',
   timeResolution: 'Time resolution (minutes)',
   timeResolutionHint:
