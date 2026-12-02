@@ -74,6 +74,8 @@ const BASELINE_PREFERENCES = {
   pomodoro_long_break_every: 4,
   long_timer_reminder_enabled: true,
   long_timer_reminder_hours: 8,
+  running_timer_chime_enabled: true,
+  running_timer_chime_minutes: 15,
   time_resolution_minutes: 5,
 };
 
@@ -304,6 +306,8 @@ export class TestData {
     timeofday_format?: string;
     favorites?: Favorite[];
     theme?: 'system' | 'light' | 'dark';
+    running_timer_chime_enabled?: boolean;
+    running_timer_chime_minutes?: number;
   }): Promise<void> {
     await ok(await this.api.post('/api/v9/me/preferences', { headers: CSRF, data: preferences }));
   }

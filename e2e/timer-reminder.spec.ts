@@ -19,7 +19,8 @@ async function open(page: Page, permission: NotificationPermission = 'granted') 
   await page.clock.install();
   await login(page);
   const api = await TimerApi.open(page);
-  await api.savePreferences({ long_timer_reminder_hours: 1 });
+  // The jumps pass many chime intervals; e2e/timer-chime.spec.ts covers the chime.
+  await api.savePreferences({ long_timer_reminder_hours: 1, running_timer_chime_enabled: false });
   const now = await page.evaluate(() => Date.now());
   await api.startTimer({ description: 'Long task', start: new Date(now).toISOString() });
   await page.reload();
