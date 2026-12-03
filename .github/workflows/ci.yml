@@ -203,6 +203,8 @@ jobs:
   gnome-extension:
     name: gnome-extension (Shell ${{ matrix.shell }})
     runs-on: ubuntu-latest
+    # A leg takes about two minutes.
+    timeout-minutes: 20
     permissions:
       contents: read
     strategy:
