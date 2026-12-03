@@ -1,3 +1,13 @@
+## [2.10.0](https://github.com/e0ipso/tokkl/compare/v2.9.0...v2.10.0) (2026-12-03)
+
+### Features
+
+* play a periodic chime while a timer runs ([#107](https://github.com/e0ipso/tokkl/issues/107)) ([d5716f3](https://github.com/e0ipso/tokkl/commit/d5716f3b219ea8e732d4ff131c09b3070d304869))
+
+### Bug Fixes
+
+* **gnome:** stop the extension check hanging on Shell shutdown ([#108](https://github.com/e0ipso/tokkl/issues/108)) ([5ab97e1](https://github.com/e0ipso/tokkl/commit/5ab97e1ac389b3f43b8db3b9668999a072949f32))
+
 ## [2.9.0](https://github.com/e0ipso/tokkl/compare/v2.8.1...v2.9.0) (2026-11-30)
 
 ### Features
