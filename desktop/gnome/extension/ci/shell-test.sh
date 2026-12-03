@@ -35,10 +35,37 @@ shell_version="$(gnome-shell --version | grep -o '[0-9][0-9]*' | head -1)"
 echo "== GNOME Shell $(gnome-shell --version | sed 's/GNOME Shell //'), GJS $(gjs --version | sed 's/gjs //')"
 
 pids=()
+# Seconds a process gets to stop after SIGTERM before it gets SIGKILL.
+stop_grace=15
+
+# True while the process runs. A zombie has stopped, so it does not count.
+# The images lack ps, so this reads /proc.
+running() {
+    local stat
+    stat="$(cat "/proc/$1/stat" 2>/dev/null)" || return 1
+    stat="${stat##*) }"
+    [ "${stat%% *}" != Z ]
+}
+
 # shellcheck disable=SC2329  # run by the EXIT trap
 cleanup() {
+    local pid deadline
     for pid in "${pids[@]}"; do
         kill "$pid" 2>/dev/null || true
+    done
+    # The headless GNOME Shell sometimes blocks in its shutdown after
+    # SIGTERM and never exits, and an unbounded wait then holds the job
+    # until the CI time limit. The checks have finished by now.
+    deadline=$((SECONDS + stop_grace))
+    for pid in "${pids[@]}"; do
+        while running "$pid" && [ "$SECONDS" -lt "$deadline" ]; do
+            sleep 0.2
+        done
+        if running "$pid"; then
+            echo "warning: $(cat "/proc/$pid/comm" 2>/dev/null) (pid $pid) did not stop" \
+                "within ${stop_grace}s of SIGTERM; sending SIGKILL" >&2
+            kill -KILL "$pid" 2>/dev/null || true
+        fi
     done
     wait 2>/dev/null || true
 }
