@@ -85,6 +85,8 @@ export interface UsersRepository {
   changeCredentials(id: Id, expectedPasswordHash: string, passwordHash: string, apiToken: string): Promise<boolean>;
   rotateApiToken(id: Id, apiToken: string): Promise<void>;
   setAccess(id: Id, role: UserRole, disabledAt: UtcInstant | null): Promise<User>;
+  /** Sets `last_active_at` to `at` only when it is null or before `staleBefore`. Leaves `updated_at` alone. */
+  recordActivity(id: Id, at: UtcInstant, staleBefore: UtcInstant): Promise<void>;
   delete(id: Id): Promise<void>;
 }
 export interface WorkspacesRepository {

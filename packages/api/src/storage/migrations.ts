@@ -13,6 +13,7 @@ import {
   runningEntriesDDL,
   timerSessionEntryDDL,
   totalsIndexes,
+  userActivityDDL,
 } from './schema.ts';
 
 /** Immutable history. */
@@ -46,6 +47,7 @@ export function migrations(backend: Backend): readonly Migration[] {
         `DELETE FROM ${quote(backend, 'instance_settings')} WHERE ${quote(backend, 'key')} = 'time_resolution_minutes'`,
       ],
     },
+    { version: 11, name: 'user_last_active', statements: userActivityDDL(backend) },
   ];
 }
 

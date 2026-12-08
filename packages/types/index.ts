@@ -46,6 +46,8 @@ export interface AdminAccount {
   role: UserRole;
   created_at: string;
   disabled_at: string | null;
+  /** Coarse: updated at most every few minutes. Null for an account that never signed in since tracking began. */
+  last_active_at: string | null;
 }
 
 /** The link token is never listed. */

@@ -19,6 +19,7 @@ export interface UsersRow {
   updated_at: string;
   role: Generated<string>;
   disabled_at: string | null;
+  last_active_at: string | null;
   email_key: GeneratedAlways<string | Uint8Array>;
 }
 

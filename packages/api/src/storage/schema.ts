@@ -379,6 +379,8 @@ export const addedColumns: Record<string, Record<string, Column>> = {
   // Counts the writes that change the workspace's v9 project list; see `catalogRevisionDDL`.
   workspaces: { catalog_revision: def(integer, '0') },
   account_tokens: { email: optional(name) },
+  // Coarse sign-in activity for the admin user list; see `recordActivity`.
+  users: { last_active_at: optional(instant) },
 };
 /** Filled from the stored fingerprints' `session.entryId`; a non-JSON fingerprint or non-integer id leaves null. */
 export function timerSessionEntryDDL(backend: Backend): string[] {
@@ -405,6 +407,12 @@ export function catalogRevisionDDL(backend: Backend): string[] {
 export function accountTokenEmailDDL(backend: Backend): string[] {
   return [
     `ALTER TABLE ${quote(backend, 'account_tokens')} ADD COLUMN ${columnDDL(backend, 'email', addedColumns.account_tokens!.email!)}`,
+  ];
+}
+/** Existing accounts start without a value until their next authenticated request. */
+export function userActivityDDL(backend: Backend): string[] {
+  return [
+    `ALTER TABLE ${quote(backend, 'users')} ADD COLUMN ${columnDDL(backend, 'last_active_at', addedColumns.users!.last_active_at!)}`,
   ];
 }
 export function rateLimitDDL(backend: Backend): string[] {

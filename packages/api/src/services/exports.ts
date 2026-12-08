@@ -1,7 +1,7 @@
 import type { DurationFormat } from '@tokkl/types';
 import { formatDuration } from '@tokkl/common/duration';
 import { addDays, dateKey, parseDateKey, startOfDay, zonedParts, pad2 } from '@tokkl/common/time';
-import type { AccountExportProjection, EntryDetails, User } from '../domain/model.ts';
+import type { AccountExportProjection, EntryDetails } from '../domain/model.ts';
 import { getPreferences } from '../domain/accountValues.ts';
 import {
   serializeClient,
@@ -18,13 +18,13 @@ import { invalidInput } from '../lib/errors.ts';
 export const EXPORT_FORMAT = 'tokkl-export';
 export const LEGACY_EXPORT_FORMAT = 'timetrack-export';
 const EXPORT_FORMAT_VERSION = 1;
-type ExportUser = Omit<User, 'passwordHash' | 'apiToken'>;
+type ExportUser = AccountExportProjection['user'];
 type ExportHead = Omit<AccountExportProjection, 'entries'>;
 
 /** The pieces, entries newest first, concatenate into `JSON.stringify` of the whole export. */
 export function jsonExportWriter(head: ExportHead, exportedAt: string) {
-  // The serializers select public fields; credentials are absent from the input projection.
-  const publicUser = { ...head.user, passwordHash: '', apiToken: '' };
+  // The serializers select public fields; credentials and activity are absent from the input projection.
+  const publicUser = { ...head.user, passwordHash: '', apiToken: '', lastActiveAt: null };
   const workspaces = new Map(head.workspaces.map(w => [w.id, w]));
   const memberships = new Map(head.memberships.map(m => [m.workspaceId, m.role]));
   const whole = JSON.stringify({

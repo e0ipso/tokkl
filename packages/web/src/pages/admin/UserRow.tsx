@@ -4,7 +4,7 @@ import type { AdminAccount, PasswordResetLink } from '@tokkl/types';
 import { useFieldErrors } from '../../components/FieldError.tsx';
 import { Icon } from '../../components/Icon.tsx';
 import { useAction } from '../../components/useAction.ts';
-import { formatDay } from '../../lib/format.ts';
+import { formatDateTime, formatDay } from '../../lib/format.ts';
 import type { Settings } from '../../lib/settings.ts';
 import { StatusBadge } from '../manage/ui.tsx';
 import { changeField, changeMessage } from './accountChange.ts';
@@ -93,6 +93,13 @@ export function UserRow({
         {fields.message('status')}
       </td>
       <td className="num admin-date">{formatDay(user.created_at, settings)}</td>
+      <td className="num admin-date">
+        {user.last_active_at ? (
+          formatDateTime(user.last_active_at, settings)
+        ) : (
+          <span className="muted">{t('admin.neverActive')}</span>
+        )}
+      </td>
       {/* Plain buttons rather than a RowMenu, so Tab reaches both actions in row order. */}
       <td className="manage-actions">
         {self ? null : (

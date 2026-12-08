@@ -78,7 +78,7 @@ export function createHttpApp(
       publicUrl: config.publicUrl,
       mailer,
     }),
-    auth: createAuthMiddleware(storage, loginLimiter),
+    auth: createAuthMiddleware(storage, loginLimiter, { logger }),
     sessions: createSessionHandlers(storage, createSessionAccountOperations(storage, services), {
       loginLimiter,
       setupLimiter: new FailureLimiter(rateLimits, 'setup-code', SETUP_CODE_LIMIT, PASSWORD_WINDOW_MS),

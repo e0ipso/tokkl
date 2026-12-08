@@ -32,6 +32,7 @@ export function UsersSection({
               <th>{t('admin.role')}</th>
               <th>{t('admin.status')}</th>
               <th className="num">{t('admin.created')}</th>
+              <th className="num">{t('admin.lastActive')}</th>
               <th>
                 <span className="visually-hidden">{t('admin.actions')}</span>
               </th>

@@ -1,6 +1,7 @@
 import type { Request, RequestHandler } from 'express';
 import type { AccountRepositories, AccountRunner } from '../domain/accountGuards.ts';
 import type { AccountPasswordAttempt } from '../domain/accounts.ts';
+import { recordActivity } from '../domain/activity.ts';
 import {
   type Authentication,
   findActiveSession,
@@ -12,6 +13,7 @@ import type { User } from '../domain/model.ts';
 import type { UsersRepository } from '../domain/ports.ts';
 import { clientAddress, getCookie } from '../http/request.ts';
 import { forbidden, tooManyAttempts } from '../lib/errors.ts';
+import { redactedDiagnostic, silentLogger, type Logger } from '../lib/logger.ts';
 import { safeEqual, verifyAgainstDummy, verifyPassword } from '../lib/crypto.ts';
 import { passwordCounters, type FailureLimiter } from './rateLimit.ts';
 
@@ -72,7 +74,11 @@ async function currentActiveUser(ctx: { users: Pick<UsersRepository, 'get'> }, s
   const current = await ctx.users.get(seen.id);
   return unchangedActive(current, seen) ? current : undefined;
 }
-export function createAuthMiddleware<R extends AccountRepositories>(runner: AccountRunner<R>, limiter: FailureLimiter) {
+export function createAuthMiddleware<R extends AccountRepositories>(
+  runner: AccountRunner<R>,
+  limiter: FailureLimiter,
+  { logger = silentLogger }: { logger?: Logger } = {},
+) {
   const authenticate = async (req: Request): Promise<Authentication> => {
     const header = req.headers.authorization;
     if (header) {
@@ -106,8 +112,17 @@ export function createAuthMiddleware<R extends AccountRepositories>(runner: Acco
     if (!auth) throw forbidden('Incorrect username and/or password');
     return auth;
   };
+  /** Bookkeeping only: a failed write is logged and the request goes on. */
+  const noteActivity = async (user: User) => {
+    try {
+      await recordActivity(runner, user);
+    } catch (error) {
+      logger.warn('Recording account activity failed', { diagnostic: redactedDiagnostic(error) });
+    }
+  };
   const requireAuth: AuthHandler = async (req, res, next) => {
     res.locals.auth = await authenticate(req);
+    await noteActivity(res.locals.auth.user);
     return next();
   };
   const requireAdmin: AuthHandler = (_req, res, next) => {

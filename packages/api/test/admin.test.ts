@@ -2,6 +2,7 @@ import { storageFor } from './fixtures/database.ts';
 import { sessionCount as countSessions } from './fixtures/physical.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { recordActivity } from '../src/domain/activity.ts';
 import { addUser, duringPasswordCheck, login, PASSWORD, sessionCookie, setup, type TestContext } from './helpers.ts';
 
 const basicPassword = (email: string, password = PASSWORD) =>
@@ -89,7 +90,15 @@ test('an admin lists every account with only the account fields, ordered by id',
     [admin.user.id, bob.user.id],
   );
   for (const user of users) {
-    assert.deepEqual(Object.keys(user).sort(), ['created_at', 'disabled_at', 'email', 'fullname', 'id', 'role']);
+    assert.deepEqual(Object.keys(user).sort(), [
+      'created_at',
+      'disabled_at',
+      'email',
+      'fullname',
+      'id',
+      'last_active_at',
+      'role',
+    ]);
   }
   assert.deepEqual(users[1], {
     id: bob.user.id,
@@ -98,11 +107,59 @@ test('an admin lists every account with only the account fields, ordered by id',
     role: 'user',
     created_at: `${bob.user.createdAt.slice(0, 19)}+00:00`,
     disabled_at: null,
+    last_active_at: users[1]!.last_active_at,
   });
+  assert.match(String(users[1]!.last_active_at), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/, 'the seed request');
   assert.ok(!text.includes('Bob private work'), 'no time data');
   for (const secret of [admin.user.apiToken, bob.user.apiToken, admin.user.passwordHash, bob.user.passwordHash]) {
     assert.ok(!text.includes(secret));
   }
+});
+
+test('the user list shows when each account last made an authenticated request', async () => {
+  const admin = await setup();
+  const bob = await addUser(admin, { email: 'bob@example.com', role: 'user' });
+  const list = async () =>
+    (await admin.json<Array<{ id: number; last_active_at: string | null }>>('GET', '/api/app/admin/users')).body;
+
+  const before = await list();
+  assert.match(String(before[0]!.last_active_at), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/);
+  assert.equal(before[1]!.last_active_at, null, 'bob has not signed in yet');
+
+  assert.equal((await bob.json('GET', '/api/v9/me')).status, 200);
+  assert.match(String((await list())[1]!.last_active_at), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/);
+
+  // Valid credentials count even when the route then refuses the account.
+  const carol = await addUser(admin, { email: 'carol@example.com', role: 'user' });
+  assert.equal((await carol.json('GET', '/api/app/admin/users')).status, 403);
+  assert.notEqual((await list())[2]!.last_active_at, null);
+  // Wrong credentials do not.
+  const dave = await addUser(admin, { email: 'dave@example.com', role: 'user' });
+  const refused = await dave.request('GET', '/api/v9/me', undefined, {
+    authorization: basicPassword('dave@example.com', 'wrong'),
+  });
+  assert.equal(refused.status, 403);
+  assert.equal((await list())[3]!.last_active_at, null);
+});
+
+test('activity is written at most once per interval and leaves updated_at alone', async () => {
+  const admin = await setup();
+  const bob = await addUser(admin, { email: 'bob@example.com', role: 'user' });
+  const storage = storageFor(admin.db);
+  const read = async () => (await storage.readSnapshot(ctx => ctx.users.get(bob.user.id)))!;
+  const stale = await read();
+  assert.equal(stale.lastActiveAt, null);
+
+  await recordActivity(storage, stale, '2026-12-01T10:00:00.000Z');
+  assert.equal((await read()).lastActiveAt, '2026-12-01T10:00:00.000Z');
+  // A request that read the row before that write still finds the stored value recent.
+  await recordActivity(storage, stale, '2026-12-01T10:04:59.000Z');
+  assert.equal((await read()).lastActiveAt, '2026-12-01T10:00:00.000Z');
+
+  await recordActivity(storage, await read(), '2026-12-01T10:05:01.000Z');
+  const fresh = await read();
+  assert.equal(fresh.lastActiveAt, '2026-12-01T10:05:01.000Z');
+  assert.equal(fresh.updatedAt, stale.updatedAt);
 });
 
 test('an admin promotes a user and demotes them back', async () => {
@@ -117,7 +174,15 @@ test('an admin promotes a user and demotes them back', async () => {
 
   const demoted = await admin.json('PATCH', `/api/app/admin/users/${bob.user.id}`, { role: 'user' });
   assert.equal(demoted.status, 200);
-  assert.deepEqual(Object.keys(demoted.body).sort(), ['created_at', 'disabled_at', 'email', 'fullname', 'id', 'role']);
+  assert.deepEqual(Object.keys(demoted.body).sort(), [
+    'created_at',
+    'disabled_at',
+    'email',
+    'fullname',
+    'id',
+    'last_active_at',
+    'role',
+  ]);
   assert.equal((await admin.json('GET', '/api/app/admin/users')).body[1].role, 'user');
   assert.equal((await bob.json('GET', '/api/app/admin/users')).status, 403);
 });

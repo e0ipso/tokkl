@@ -307,3 +307,42 @@ test('supported engine lines are explicit and errors contain no supplied version
     );
   }
 });
+
+for (const backend of ['sqlite', 'postgres', 'mysql', 'mariadb'] as const) {
+  test(`${backend}: the upgrade leaves existing accounts without a last activity`, async () => {
+    const fixture = await disposableBackend(backend);
+    try {
+      const connection = await openConnection<PhysicalDatabase>(fixture.config);
+      try {
+        const available = migrations(backend);
+        await runMigrations(
+          connection,
+          available.slice(
+            0,
+            available.findIndex(m => m.name === 'user_last_active'),
+          ),
+        );
+        const times = { created_at: '2026-10-01T00:00:00.000Z', updated_at: '2026-10-01T00:00:00.000Z' };
+        await insert(connection.db, backend, 'workspaces', { id: 1, name: 'before', ...times });
+        await insert(connection.db, backend, 'users', {
+          id: 1,
+          email: 'before@example.test',
+          password_hash: 'unused',
+          api_token: 'unused-before',
+          default_workspace_id: 1,
+          ...times,
+        });
+        await runMigrations(connection, available);
+        const { users } = createAccountRepositories(connection.db, backend);
+        const [user] = await users.list();
+        assert.equal(user!.email, 'before@example.test');
+        assert.equal(user!.lastActiveAt, null);
+        await assertSchema(connection.db, backend);
+      } finally {
+        await connection.close();
+      }
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+}
