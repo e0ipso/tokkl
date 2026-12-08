@@ -307,6 +307,8 @@ test('PUT /me stores and returns the canonical timezone name', async () => {
 
 test('PUT /me refuses offset IDs and unknown timezones and changes nothing', async () => {
   const ctx = await setup({ timezone: 'Europe/Madrid' });
+  // Records the account's activity first, so the refused requests within the interval write nothing.
+  assert.equal((await ctx.json('GET', '/api/v9/me')).status, 200);
   const before = (await getUser(ctx.db, ctx.user.id))!;
   for (const timezone of ['+02:00', '-0500', '\u221205:00', 'Bogus/Zone']) {
     const refused = await ctx.json('PUT', '/api/v9/me', { timezone, fullname: 'Changed' });

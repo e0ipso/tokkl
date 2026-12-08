@@ -182,6 +182,7 @@ for (const backend of ['sqlite', 'postgres', 'mysql', 'mariadb'] as const) {
           'role',
           'created_at',
           'disabled_at',
+          'last_active_at',
         ]);
         assert.equal(Object.hasOwn(serializeInvite(invite.invite), 'tokenHash'), false);
         await runner.readSnapshot(async ctx => {

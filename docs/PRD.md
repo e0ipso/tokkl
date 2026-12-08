@@ -242,6 +242,7 @@ every page.
 | A14 | Admins edit instance settings: session lifetime (1 to 365 days), invite lifetime (1 to 90 days) and the sign-up switch `signup_enabled`. A saved session lifetime replaces `TOKKL_SESSION_DAYS` and applies to new sessions only. The time resolution is not an instance setting: each user sets it as a preference (section 5, Me). The admin settings API answers 400 `Unknown setting: time_resolution_minutes` to that key, and `GET /api/v9/me` no longer has the field. | COULD | Done |
 | A14a | When sign-up is enabled and mail is configured, visitors can request an email-locked invite link to create an account. Existing accounts receive an email directing them to their admin for a reset. | MUST | Done |
 | A15 | Admins manage accounts only and cannot read other users' time data. Workspace access depends on membership, never on the instance role, so an admin gets 403 on another account's workspace. | MUST | Done |
+| A16 | The admin user list shows when each account was last active: the time of its last request that signed in with a session, API token or password. The server writes the time at most once every 5 minutes per account, so the value can be up to 5 minutes old. An account with no signed-in request since this column was added shows "Never". | SHOULD | Done |
 
 ### 5.8 Clients and devices
 
@@ -404,7 +405,7 @@ The web UI is a client of the same Toggl-compatible API it exposes. Every timer 
 
 All instants are UTC ISO 8601 strings; calendar days are computed in the user's timezone at query time. A stopped entry written through the API starts and stops on the grid of the owner's time resolution preference (section 6.3).
 
-- `users`: email, name, scrypt password hash, API token, timezone, first day of week, preferences JSON (Toggl preference keys plus favorites), `role` (`admin` or `user`, default `user`), `disabled_at` (null while the account is active).
+- `users`: email, name, scrypt password hash, API token, timezone, first day of week, preferences JSON (Toggl preference keys plus favorites), `role` (`admin` or `user`, default `user`), `disabled_at` (null while the account is active), `last_active_at` (null until the first signed-in request).
 - `sessions`: SHA-256 of the session token, expiry. The raw token exists only in the cookie. An hourly maintenance job deletes expired sessions; until then an expired one signs nothing in.
 - `instance_settings`: key and JSON value for the settings an admin edits (`session_days`, `invite_days`, `signup_enabled`, which defaults to false), with who changed them. A key with no row uses its default.
 - `account_tokens`: one-time invite and password-reset links. Only the SHA-256 of the token is stored, with its kind, the invited role or the target account, nullable target `email`, the creator, expiry and use time. The maintenance job deletes used and expired links, as it does expired idempotency keys and rate-limit rows.

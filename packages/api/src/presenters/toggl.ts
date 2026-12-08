@@ -37,6 +37,7 @@ export function serializeAccount(user: User): AdminAccount {
     role: user.role,
     created_at: stamp(user.createdAt),
     disabled_at: togglTime(user.disabledAt),
+    last_active_at: togglTime(user.lastActiveAt),
   };
 }
 

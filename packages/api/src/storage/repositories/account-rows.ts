@@ -30,6 +30,7 @@ export function user(row: Selectable<UsersRow>): User {
     preferences: jsonObject(row.preferences),
     role: role(row.role),
     disabledAt: nullableInstant(row.disabled_at),
+    lastActiveAt: nullableInstant(row.last_active_at),
     createdAt: utcInstant(row.created_at),
     updatedAt: utcInstant(row.updated_at),
   };

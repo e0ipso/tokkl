@@ -10,6 +10,7 @@ const account: AdminAccount = {
   role: 'admin',
   created_at: '2026-10-01T00:00:00+00:00',
   disabled_at: null,
+  last_active_at: null,
 };
 
 test('a change shows its refusal under the control that sent it', () => {

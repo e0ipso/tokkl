@@ -19,7 +19,8 @@ kk_confidence: high
 ---
 `packages/api/src/routes/admin.ts` is mounted at `/api/app/admin` in `packages/api/src/app.ts`, behind `requireAuth` and then `requireAdmin` (`packages/api/src/auth/middleware.ts`). `requireAdmin` accepts only an active admin (`isActiveAdmin`: `users.role` is `'admin'` and `disabled_at` is null) and otherwise answers 403 "Admin access required".
 
-- `GET /users` lists every account through `serializeAccount` in `packages/api/src/presenters/toggl.ts`: `id`, `email`, `fullname`, `role`, `created_at` and `disabled_at` only. Never add the password hash or API token to it.
+- `GET /users` lists every account through `serializeAccount` in `packages/api/src/presenters/toggl.ts`: `id`, `email`, `fullname`, `role`, `created_at`, `disabled_at` and `last_active_at` only. Never add the password hash or API token to it.
+- `last_active_at` (`users.last_active_at`, migration 11) is written by `requireAuth` through `recordActivity` in `domain/activity.ts`: at most once per `ACTIVITY_INTERVAL_MS` (5 minutes) per account, with a conditional update that leaves `updated_at` alone. A failed write is logged and the request continues. The account export leaves the field out.
 - `PATCH /users/:id` takes `role` (`'admin'` or `'user'`) and/or `disabled` (boolean). Disabling deletes all of the account's sessions; re-enabling clears `disabled_at`.
 - `POST /users/:id/sessions/revoke` deletes all of the account's sessions and answers `{ ok: true }`. The API token keeps working.
 

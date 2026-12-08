@@ -129,6 +129,14 @@ export function createUserRepository(
         .execute();
       return (await getUser(db, id))!;
     },
+    async recordActivity(id, at, staleBefore) {
+      await db
+        .updateTable('users')
+        .set({ last_active_at: at })
+        .where('id', '=', entityId(id))
+        .where(eb => eb.or([eb('last_active_at', 'is', null), eb('last_active_at', '<', staleBefore)]))
+        .execute();
+    },
     async delete(id) {
       await db.deleteFrom('users').where('id', '=', entityId(id)).execute();
     },

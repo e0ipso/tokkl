@@ -18,6 +18,8 @@ export const admin = {
   role: 'Role',
   status: 'Status',
   created: 'Created',
+  lastActive: 'Last active',
+  neverActive: 'Never',
   you: '(you)',
   roleOf: 'Role of {email}',
   disabled: 'Disabled',

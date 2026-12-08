@@ -28,6 +28,8 @@ export interface User extends AuditTimes {
   preferences: JsonObject;
   role: UserRole;
   disabledAt: UtcInstant | null;
+  /** Updated at most once per `ACTIVITY_INTERVAL_MS`; null until the first authenticated request. */
+  lastActiveAt: UtcInstant | null;
 }
 export interface Workspace extends AuditTimes {
   id: Id;
@@ -222,9 +224,9 @@ export interface ReportEntryProjection {
   taskName: string | null;
   tags: TagLabel[];
 }
-/** Omits credentials; spans only the account's memberships and own entries. */
+/** Omits credentials and admin-only activity; spans only the account's memberships and own entries. */
 export interface AccountExportProjection {
-  user: Omit<User, 'passwordHash' | 'apiToken'>;
+  user: Omit<User, 'passwordHash' | 'apiToken' | 'lastActiveAt'>;
   memberships: Membership[];
   workspaces: Workspace[];
   clients: Client[];
