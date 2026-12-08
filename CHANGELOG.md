@@ -1,3 +1,9 @@
+## [2.11.0](https://github.com/e0ipso/tokkl/compare/v2.10.0...v2.11.0) (2026-12-08)
+
+### Features
+
+* show when each account was last active in the admin user list ([#110](https://github.com/e0ipso/tokkl/issues/110)) ([99dd4b8](https://github.com/e0ipso/tokkl/commit/99dd4b86883611913b13cd258607edf39c43b4b5)), closes [#109](https://github.com/e0ipso/tokkl/issues/109)
+
 ## [2.10.0](https://github.com/e0ipso/tokkl/compare/v2.9.0...v2.10.0) (2026-12-03)
 
 ### Features
