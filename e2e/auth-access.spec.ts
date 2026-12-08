@@ -71,6 +71,8 @@ test('the admin API lists the account and keeps the last active admin', async ({
         role: 'admin',
         created_at: expect.any(String),
         disabled_at: null,
+        // The listing request itself signed in, so it recorded the activity.
+        last_active_at: expect.any(String),
       },
     ]);
     const { id } = accounts[0];
